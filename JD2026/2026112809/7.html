@@ -125,6 +125,30 @@
     等做结构件时再换主控，尺寸和孔位全都要重来。
   </div>
 
+  <h3>3.4 屏幕页面实拍</h3>
+  <p>下面是跑起来之后的三页实拍（ESP32-C3 + OLED + DHT22 直接飞线联调）：</p>
+
+  <figure>
+    <img src="images/page-indoor.jpg" alt="室内温湿度页">
+    <figcaption>图 3 室内温湿度页：20.5 ℃ / 湿度 56%，右侧是 DHT22 模块</figcaption>
+  </figure>
+
+  <figure>
+    <img src="images/page-pomodoro.jpg" alt="番茄钟页">
+    <figcaption>图 4 番茄钟页：待开始 25:00，屏幕提示"按 BOOT 开始"</figcaption>
+  </figure>
+
+  <figure>
+    <img src="images/page-todo.jpg" alt="日程待办页">
+    <figcaption>图 5 日程待办页：0/0 条，未添加任务时显示"暂无待办"</figcaption>
+  </figure>
+
+  <div class="note">
+    <b>界面设计上的两个取舍：</b>
+    ① 大号数字用 <code>u8g2_font_fub25</code>，一米外也能看清；
+    ② 每页顶部固定一行标题 + 右上角放 WiFi 状态图标，切换页面时位置不变，减少视觉跳动。
+  </div>
+
   <h2>4. 物料清单</h2>
   <table>
     <tr><th>名称</th><th>型号 / 规格</th><th>数量</th><th>备注</th></tr>
