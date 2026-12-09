@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · 中期创客项目 · 自动感应翻转天气摆件</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>中期创客项目：自动感应翻转天气摆件</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    <strong>当前状态：</strong>电子部分（显示、联网、天气、室内温湿度、舵机翻转）已完成联调；
+    结构部分待实测尺寸后进入 SolidWorks 建模与打印。
+  </div>
+
+  <h2>1. 项目简介</h2>
+  <p>
+    这是一个桌面天气摆件：屏幕分四页轮播——时钟、天气、室内温湿度、系统状态；
+    同时根据温度自动把一块 Ø70 的标识牌翻到“凉”或“热”一面，
+    不依赖手机与云端 App 即可直观看到天气变化。
+  </p>
+  <ul>
+    <li>主控：ESP32-C3 SuperMini，WiFi 联网</li>
+    <li>时间：NTP 自动对时（东八区）</li>
+    <li>天气：Open-Meteo 免费接口，每 10 分钟更新一次</li>
+    <li>室内：DHT22 每 2.5 秒采样</li>
+    <li>动作：SG90 舵机翻转标识牌，26℃ 阈值 + 1℃ 迟滞</li>
+  </ul>
+
+  <h2>2. 需求与指标</h2>
+  <table>
+    <tr><th>需求</th><th>指标</th></tr>
+    <tr><td>显示信息</td><td>四页轮播，每 6 秒切换，0.96" OLED（128×64）</td></tr>
+    <tr><td>时间</td><td>联网后 NTP 自动对时，显示日期、星期、时分</td></tr>
+    <tr><td>室外天气</td><td>温度、湿度、天气现象；10 分钟刷新，失败 60 秒重试</td></tr>
+    <tr><td>室内温湿度</td><td>DHT22，2.5 秒采样，读数失败时屏幕提示</td></tr>
+    <tr><td>自动翻转</td><td>≥26.5℃ 转“热”，≤25.5℃ 转“凉”，中间迟滞防抖</td></tr>
+    <tr><td>可靠性</td><td>断网自动重连；舵机动作后断电防抖</td></tr>
+  </table>
+
+  <h2>3. 系统方案与接线</h2>
+  <p>
+    系统由主控、显示、室内传感器、执行机构四部分组成。主控通过 I2C 驱动 OLED，
+    通过单总线读取 DHT22，通过 PWM 控制舵机；WiFi 负责对时和拉取天气。
+  </p>
+
+  <h3>3.1 引脚分配</h3>
+  <table>
+    <tr><th>模块</th><th>模块引脚</th><th>接到 ESP32-C3</th><th>线色</th></tr>
+    <tr><td>OLED SSD1306</td><td>VCC / GND / SDA / SCL</td><td>3V3 / GND / GPIO4 / GPIO5</td><td>红 / 黑 / 蓝 / 黄</td></tr>
+    <tr><td>DHT22</td><td>+ / OUT / −</td><td>3V3 / GPIO6 / GND</td><td>红 / 绿 / 黑</td></tr>
+    <tr><td>SG90</td><td>红 VCC / 棕 GND / 橙 SIG</td><td>外部 5V+ / 共地 / GPIO7</td><td>红 / 棕 / 橙</td></tr>
+  </table>
+  <p>
+    避开 GPIO2/8/9（启动模式与板载灯）、GPIO18/19（USB）、GPIO20/21（串口）、GPIO12–17（Flash）。
+  </p>
+
+  <h3>3.2 接线与工作模式</h3>
+  <figure>
+    <img src="images/wiring.png" alt="ESP32-C3 天气摆件接线与工作模式图">
+    <figcaption>图 1　系统接线与舵机翻转模式（迟滞 1℃）</figcaption>
+  </figure>
+
+  <h3>3.3 舵机供电</h3>
+  <p>
+    SG90 堵转电流可达 700mA，直接吃板载 5V（USB VBUS）在带牌动作时容易拉低电压导致复位。
+    因此舵机改用外部 5V 供电：外部电源负极与主控 GND 共地，信号仍接 GPIO7，
+    电源两端并 1000µF 电解电容，信号线串 1kΩ 限流。
+  </p>
+  <figure>
+    <img src="images/servo-power.png" alt="舵机外部 5V 供电接线图">
+    <figcaption>图 2　舵机外部 5V 供电接法（外部电源只供舵机，不接主控 5V 脚）</figcaption>
+  </figure>
+
+  <h3>3.4 联调实物</h3>
+  <figure>
+    <img src="images/prototype.jpg" alt="电子部分联调实物">
+    <figcaption>图 3　OLED、DHT22、SG90 与 ESP32-C3 联调（结构件尚未制作）</figcaption>
+  </figure>
+
+  <h2>4. 物料清单</h2>
+  <table>
+    <tr><th>名称</th><th>型号 / 规格</th><th>数量</th><th>备注</th></tr>
+    <tr><td>主控板</td><td>ESP32-C3 SuperMini（CH343，4MB Flash）</td><td>1</td><td>Arduino IDE 开发</td></tr>
+    <tr><td>显示屏</td><td>SSD1306 0.96" 128×64 I2C</td><td>1</td><td>地址 0x3C</td></tr>
+    <tr><td>温湿度传感器</td><td>DHT22（AM2302）模块</td><td>1</td><td>室内测量</td></tr>
+    <tr><td>舵机</td><td>SG90 9g</td><td>1</td><td>翻转标识牌</td></tr>
+    <tr><td>电源</td><td>5V/1A 充电头 + USB 转 2P 杜邦线</td><td>1</td><td>舵机独立供电</td></tr>
+    <tr><td>电容 / 电阻</td><td>1000µF 电解电容、1kΩ 电阻</td><td>各 1</td><td>稳压与限流</td></tr>
+    <tr><td>杜邦线</td><td>母对母 / 公对母</td><td>若干</td><td>2.54mm</td></tr>
+  </table>
+
+  <h2>5. 软件设计</h2>
+  <p>
+    程序采用“任务函数 + 时间戳”的非阻塞结构：<code>wifiTask</code>、<code>dhtTask</code>、
+    <code>weatherTask</code>、<code>flipTask</code>、<code>pageTask</code> 各自按间隔执行，
+    主循环负责按 10Hz 刷新屏幕。中文统一用 <code>drawUTF8()</code> 配合 GB2312 字库绘制。
+  </p>
+
+  <h3>5.1 天气解析</h3>
+  <p>
+    Open-Meteo 返回的 JSON 中，<code>current_units</code> 在前、<code>current</code> 在后，
+    两者都含同名字段。用 <code>indexOf</code> 会先命中单位（“°C”“%”），导致温度恒为 0.0。
+    改为 <code>lastIndexOf</code> 取最后一次出现，即真实数值。
+  </p>
+<pre><code>float readField(const String&amp; p, const String&amp; key) {
+  int i = p.lastIndexOf(key);          // 跳过 current_units 里的单位
+  if (i &lt; 0) return NAN;
+  int c = p.indexOf(':', i + key.length());
+  if (c &lt; 0) return NAN;
+
+  int e = c + 1;
+  while (e &lt; (int)p.length()) {
+    char ch = p[e];
+    if ((ch &gt;= '0' &amp;&amp; ch &lt;= '9') || ch == '-' || ch == '+' || ch == '.') e++;
+    else break;
+  }
+  return p.substring(c + 1, e).toFloat();
+}</code></pre>
+
+  <h3>5.2 翻转迟滞</h3>
+  <p>
+    只在越过阈值时动作一次，中间 1℃ 为死区，避免在 26℃ 附近反复翻转；
+    动作完成立即 <code>detach()</code>，防止舵机持续堵转发热。
+  </p>
+<pre><code>if (!g_servoHot &amp;&amp; t &gt;= FLIP_HIGH) {      // ≥26.5℃
+  g_servoHot = true;
+  moveServoTo(HOT_ANGLE);                  // 30°
+} else if (g_servoHot &amp;&amp; t &lt;= FLIP_LOW) {  // ≤25.5℃
+  g_servoHot = false;
+  moveServoTo(COLD_ANGLE);                 // 150°
+}</code></pre>
+
+  <p>完整程序：<a href="files/WeatherOrnament.ino">下载 WeatherOrnament.ino</a></p>
+
+  <h2>6. 调试记录</h2>
+  <table>
+    <tr><th>现象</th><th>原因</th><th>解决</th></tr>
+    <tr><td>编译报错找不到 U8g2lib.h</td><td>未安装库</td><td>库管理器安装 U8g2</td></tr>
+    <tr><td>编译报错 text section exceeds</td><td>分区表 APP 空间只有 1MB</td><td>分区改为 No OTA (2MB APP/2MB SPIFFS)</td></tr>
+    <tr><td>Failed to verify partition table / invalid magic 0xccdf</td><td>分区表损坏</td><td>全片擦除后重新上传</td></tr>
+    <tr><td>天气恒为 0.0C / 0% / code=0</td><td>JSON 中单位字段在前，indexOf 命中 “°C”“%”</td><td>改用 lastIndexOf 取 current 数值</td></tr>
+    <tr><td>OLED 中文缺字</td><td>drawStr 不解析 UTF-8；chinese1 字库字符不全</td><td>统一 drawUTF8 + wqy12 gb2312 字库</td></tr>
+    <tr><td>OLED 不亮</td><td>供电或 I2C 接线问题</td><td>核对 3V3/GND/GPIO4/GPIO5，确认地址 0x3C</td></tr>
+    <tr><td>舵机动作时可能复位</td><td>板载 5V 带载能力不足</td><td>改外部 5V，共地，并 1000µF、串 1kΩ</td></tr>
+  </table>
+
+  <h3>时间线</h3>
+  <ul>
+    <li>完成 OLED 点亮与 I2C 扫描，跑通 NTP 时钟页</li>
+    <li>接入 Open-Meteo，定位并修复 0.0C 解析问题</li>
+    <li>合并 DHT22，室内页读数稳定（约 20.3℃ / 63%）</li>
+    <li>加入 SG90 翻转逻辑与外部供电方案</li>
+    <li>生成系统接线图与舵机供电图，制作临时纸板件验证布局</li>
+  </ul>
+
+  <h2>7. 当前进度与下一步</h2>
+  <table>
+    <tr><th>模块</th><th>状态</th><th>说明</th></tr>
+    <tr><td>电子联调</td><td>已完成</td><td>显示、联网、天气、室内、舵机均可用</td></tr>
+    <tr><td>结构建模</td><td>进行中</td><td>待实测尺寸后完成 SolidWorks 五模块</td></tr>
+    <tr><td>结构加工</td><td>未开始</td><td>3D 打印 / 激光切割</td></tr>
+    <tr><td>整机装配</td><td>未开始</td><td>依赖结构件</td></tr>
+  </table>
+
+  <p>结构方案已确定的外形参数：</p>
+  <ul>
+    <li>主底座 100.5 × 120 × 5mm，内腔 90 × 108 × 4mm，圆角 R10</li>
+    <li>OLED 安装面前倾 15°；舵机摇臂轴心高 35mm</li>
+    <li>翻转标识牌 Ø70mm，正反面为“凉 / 热”</li>
+    <li>主控仓 24 × 19mm，舵机支架、立柱/背板、前装饰面板共五个模块</li>
+  </ul>
+
+  <p>下一步计划：</p>
+  <ol>
+    <li>实测 C3、OLED、DHT22、SG90 的外形与孔距，更新建模参数</li>
+    <li>完成五模块建模并输出加工文件</li>
+    <li>打印/切割后装配，验证翻转视角与重心</li>
+    <li>外部 5V 正式供电，做 30 分钟稳定性测试</li>
+  </ol>
+</main>
+
+<footer>
+  <div class="wrap">第 7 周 · 中期创客项目 · HTMLLog</div>
+</footer>
+
+</body>
+</html>
