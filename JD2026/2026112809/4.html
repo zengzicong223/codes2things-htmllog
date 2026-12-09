@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · 3D 打印 · HTMLLog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>4 · 3D 打印</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    本章记录 3D 打印的参数与流程；实物作品在期末项目中完成。
+  </div>
+
+  <h2>流程</h2>
+  <ol>
+    <li>SolidWorks 出模型 → 导出 STL（注意单位与网格精度）；</li>
+    <li>切片软件（Cura / PrusaSlicer）导入，设置层高、填充、支撑；</li>
+    <li>预览每层的走线，确认悬空处有支撑；</li>
+    <li>导出 G-code → 打印 → 后处理（去支撑、打磨、装配试配）。</li>
+  </ol>
+
+  <h2>关键参数</h2>
+  <table>
+    <tr><th>参数</th><th>常用值</th><th>影响</th></tr>
+    <tr><td>层高</td><td>0.2 mm</td><td>越小越精细，时间成倍增加</td></tr>
+    <tr><td>填充率</td><td>15~20%</td><td>影响强度与重量，外壳件可低</td></tr>
+    <tr><td>壁厚</td><td>3 层</td><td>决定外壳的实际强度</td></tr>
+    <tr><td>支撑</td><td>悬空 > 45° 需要</td><td>影响后处理难度</td></tr>
+    <tr><td>热床温度</td><td>PLA 60℃</td><td>防翘边</td></tr>
+  </table>
+
+  <h2>经验</h2>
+  <ul>
+    <li><b>孔径要留余量</b>：M3 螺丝孔打 3.2~3.4mm，打 3.0 装不进去；</li>
+    <li><b>先打小样</b>：关键配合处先打一小块试装，别一上来打整个壳；</li>
+    <li><b>方向决定强度</b>：层间结合最弱，受力方向别垂直于层。</li>
+  </ul>
+
+  <!-- 图片位置：打印件照片
+  <figure>
+    <img src="images/print.jpg" alt="3D 打印件">
+    <figcaption>图 1 打印件与装配试配</figcaption>
+  </figure>
+  -->
+</main>
+
+<footer>
+  <div class="wrap">第 4 周 · 3D 打印 · HTMLLog</div>
+</footer>
+
+</body>
+</html>

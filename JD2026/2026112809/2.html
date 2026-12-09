@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Git 项目管理 · HTMLLog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>2 · Git 项目管理</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    第一次用版本控制管自己的代码。学会了"工作区 → 暂存区 → 版本库"三段式，
+    也踩了两个经典坑。
+  </div>
+
+  <h2>核心命令</h2>
+<pre><code>git init                  # 初始化仓库（每个项目一次）
+git status                # 看哪些文件改了
+git diff                  # 看具体改了什么
+git add .                 # 加入暂存区
+git commit -m "说明"      # 提交（真正保存）
+git log --oneline         # 查看历史</code></pre>
+
+  <h2>踩过的两个坑</h2>
+  <h3>坑 1：在用户主目录执行 git add .</h3>
+  <p>
+    报了一串 <code>Permission denied</code>，因为主目录里有 AppData、缓存等系统目录。
+    教训：<b>仓库要建在项目文件夹，不要建在家目录。</b>
+  </p>
+  <h3>坑 2：git add 找不到文件</h3>
+  <p>
+    <code>fatal: pathspec 'main.c' did not match any files</code> ——
+    因为文件名是相对于当前目录的，而我当时不在文件所在目录。
+  </p>
+
+  <h2>我的做法</h2>
+  <p>每个项目单独建目录，先写 <code>.gitignore</code> 排除编译产物：</p>
+<pre><code>*.exe
+*.o
+build/</code></pre>
+  <p>
+    然后 <code>git add .</code> → <code>git commit -m "..."</code>，
+    每完成一个小功能提交一次，而不是攒一周一起提交。
+  </p>
+
+  <h2>提交信息怎么写</h2>
+  <p>
+    写"做了什么、为什么"，不写"update"：
+  </p>
+<pre><code>✅ git commit -m "修复频率计算，误差从 2% 降到 0.5%"
+❌ git commit -m "update"</code></pre>
+</main>
+
+<footer>
+  <div class="wrap">第 2 周 · Git 项目管理 · HTMLLog</div>
+</footer>
+
+</body>
+</html>

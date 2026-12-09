@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · 设计思维 · HTMLLog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>10 · 设计思维</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    设计思维的顺序：观察 → 定义问题 → 构思 → 原型 → 测试，然后回到观察。
+    我以前的习惯是"想到一个点子就开工"，做完才发现没人需要。
+  </div>
+
+  <h2>一次练习：把需求重新定义</h2>
+  <p>把"做一个信号发生器"重新定义：</p>
+  <ul>
+    <li>不是"我要用 FPGA"，而是"<b>要让一个不会用示波器的人也能看到波形</b>"；</li>
+    <li>于是设计重点从"参数多"转向"显示清楚、操作简单"。</li>
+  </ul>
+  <p>
+    这就是设计思维里最关键的一步：<b>把"我想做什么"翻译成"他需要什么"。</b>
+    同一句话换个主语，方案的取舍完全不同。
+  </p>
+
+  <h2>原型要"够糙"</h2>
+  <p>
+    前期用纸板、面包板、杜邦线搭出来的东西，目的不是好看，是<b>尽快被使用</b>。
+    中期项目的结构件我先用纸板做了 1:1 模型，量出来舵机轴心高度要 35mm、
+    OLED 面板要前倾 15°，这些数字直接用到了 SolidWorks 里。
+  </p>
+
+  <h2>反思</h2>
+  <ul>
+    <li><b>用户的抱怨比赞美有用</b>：原型越早给人用，越早知道哪里错了；</li>
+    <li><b>不要一次做完美</b>：把"能演示"和"能量产"分成两步；</li>
+    <li><b>记录取舍</b>：为什么选 A 不选 B，比选了 A 更重要——日后复盘全靠这个。</li>
+  </ul>
+</main>
+
+<footer>
+  <div class="wrap">第 10 周 · 设计思维 · HTMLLog</div>
+</footer>
+
+</body>
+</html>

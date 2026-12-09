@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · 3D 设计 · HTMLLog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>3 · 3D 设计</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    用 SolidWorks 建一个可激光切割的板件：外形定尺寸，中间挖一个圆孔，
+    最后导出 1:1 的 DXF 给激光机用。
+  </div>
+
+  <h2>建模步骤</h2>
+  <ol>
+    <li><b>草图</b>：定外形尺寸，画好轮廓与圆孔，加几何约束让它"完全定义"；</li>
+    <li><b>拉伸</b>：给板厚（按材料实测厚度，不沿用标称值）；</li>
+    <li><b>检查</b>：确认没有断开的轮廓线、没有重复线段（否则 DXF 会切两刀）；</li>
+    <li><b>导出</b>：选需要切割的面，导出 DXF，比例 1:1、单位 mm。</li>
+  </ol>
+
+  <h2>关键参数</h2>
+  <table>
+    <tr><th>项目</th><th>取值</th><th>说明</th></tr>
+    <tr><td>板厚</td><td>按材料实测</td><td>标称 5mm 的板常有 4.8~5.2mm 误差</td></tr>
+    <tr><td>切缝补偿</td><td>0.1~0.2 mm</td><td>激光有缝宽，尺寸要往里收</td></tr>
+    <tr><td>内角圆角</td><td>R ≥ 1 mm</td><td>尖角处激光切不干净</td></tr>
+    <tr><td>零件间距</td><td>≥ 5 mm</td><td>防止切穿相邻件</td></tr>
+  </table>
+
+  <h2>反思</h2>
+  <p>
+    3D 建模最难的不是画，是<b>为加工而设计</b>：同样的形状，能不能切、好不好装，
+    是两回事。建模时脑子里要想着那台机器。
+  </p>
+
+  <!-- 图片位置：SolidWorks 模型截图
+  <figure>
+    <img src="images/sw-model.png" alt="SolidWorks 模型">
+    <figcaption>图 1 板件模型（含中心圆孔）</figcaption>
+  </figure>
+  -->
+</main>
+
+<footer>
+  <div class="wrap">第 3 周 · 3D 设计 · HTMLLog</div>
+</footer>
+
+</body>
+</html>

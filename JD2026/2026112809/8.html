@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 · PCB 设计 · HTMLLog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>8 · PCB 设计</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    用立创 EDA 走了一遍"原理图 → PCB → 丝印"的流程，
+    并把一张线稿转成 DXF 放到丝印层。
+  </div>
+
+  <h2>流程</h2>
+  <ol>
+    <li>原理图：放元件、连线、放 VCC / GND 符号；</li>
+    <li>转 PCB：设计 → 导入变更 → 应用更改；</li>
+    <li>布局：连接器 → 主控 → 晶振 → 去耦电容 → 其他；</li>
+    <li>布线：先电源后信号，晶振线短、周围包地；</li>
+    <li>丝印：导入 DXF 头像，放 Top Silkscreen；</li>
+    <li>DRC 检查 → 3D 预览 → 导出 Gerber。</li>
+  </ol>
+
+  <h2>两个概念</h2>
+  <p>
+    <b>VCC / GND 不是元件，是网络标签。</b>所有同名标签在电气上自动连通，
+    不用画线。名字不同（VCC 和 VCC3V3）就不会连通。
+  </p>
+  <p>
+    <b>单位必须设 mm。</b>导入 DXF 时选错单位，尺寸会差 25.4 倍。
+  </p>
+
+  <h2>把图片转成 DXF（Python）</h2>
+  <p>位图不能直接当 DXF 用，必须矢量化。核心四步：</p>
+<pre><code>mask = np.array(img) &lt; 140                      # 二值化
+contours = measure.find_contours(mask, 0.5)      # 提轮廓
+pts = [(off_x + c*scale, off_y + (h-r)*scale)    # 像素 → mm，y 要翻转
+       for r, c in contour]
+msp.add_lwpolyline(pts, close=True)              # 写入 DXF</code></pre>
+  <p>
+    结果：421 条多段线，包围盒 44.25 × 31.03 mm，单位 mm。
+    <b>y 轴必须翻转</b>，否则导入后上下颠倒。
+  </p>
+
+  <h2>踩过的坑</h2>
+  <ul>
+    <li>用了"用户贡献"库的电阻，点放置报 <code>download.svg 不是有效的 JSON</code> → 改用系统库 / 立创商城；</li>
+    <li>3D 预览里元件位置和 2D 不一致 → 是部分元件没有 3D 模型，不影响 Gerber。</li>
+  </ul>
+</main>
+
+<footer>
+  <div class="wrap">第 8 周 · PCB 设计 · HTMLLog</div>
+</footer>
+
+</body>
+</html>

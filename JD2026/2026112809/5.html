@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · 电子焊接 · HTMLLog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>5 · 电子焊接</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    第一次把板子焊亮。焊完之后<b>没有全部亮灯，但亮了几颗</b>。
+  </div>
+
+  <h2>过程</h2>
+  <ol>
+    <li>先焊矮元件（电阻、电容），再焊高的（排针、接口），最后焊芯片；</li>
+    <li>烙铁 330~350℃，烙铁头常擦，焊锡量以"包住焊盘"为准；</li>
+    <li>焊完先目视检查有没有连锡、虚焊；</li>
+    <li>用万用表通断档测关键节点，再上电。</li>
+  </ol>
+
+  <h2>四个教训</h2>
+  <table>
+    <tr><th>问题</th><th>现象</th><th>怎么发现 / 解决</th></tr>
+    <tr><td>虚焊</td><td>看着焊上了，实际只是搭在上面</td><td>万用表通断档一测就露馅；补焊</td></tr>
+    <tr><td>连锡</td><td>相邻两个焊盘短路</td><td>放大镜目视 + 吸锡带清理</td></tr>
+    <tr><td>温度过高</td><td>焊盘翘起、元件损坏</td><td>降到 330℃、缩短接触时间</td></tr>
+    <tr><td>极性接反</td><td>LED 不亮、电容鼓包</td><td>焊前先确认丝印上的极性标记</td></tr>
+  </table>
+
+  <h2>一句话</h2>
+  <p>
+    "起码亮了"——不完美的成功，比完美的失败有信息量。
+    亮几颗灯说明电路在某个局部是通的，剩下的就是一段一段排查。
+  </p>
+
+  <!-- 图片位置：焊好的板子
+  <figure>
+    <img src="images/weld.jpg" alt="焊接成品">
+    <figcaption>图 1 焊接成品（部分 LED 点亮）</figcaption>
+  </figure>
+  -->
+</main>
+
+<footer>
+  <div class="wrap">第 5 周 · 电子焊接 · HTMLLog</div>
+</footer>
+
+</body>
+</html>

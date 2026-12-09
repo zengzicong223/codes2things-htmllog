@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9 · 激光切割 · HTMLLog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>9 · 激光切割</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    从 3D 模型到 2D 刀路：建模 → 拆件 → 投影轮廓 → 导出 DXF → 切割 → 装配。
+  </div>
+
+  <h2>流程</h2>
+  <ol>
+    <li>3D 建模时就把板材厚度、装配关系定好（榫卯/卡扣留 0.1~0.2mm 间隙）；</li>
+    <li>拆件：把每个平板零件单独出图；</li>
+    <li>导出 DXF：1:1、单位 mm、只保留切割轮廓（标注、辅助线全部删掉）；</li>
+    <li>切割与雕刻分图层/分颜色，先切小件再切大件；</li>
+    <li>装配试配，不合适就回去改 0.1mm 再切。</li>
+  </ol>
+
+  <h2>关键参数</h2>
+  <table>
+    <tr><th>项目</th><th>要求</th></tr>
+    <tr><td>单位与比例</td><td>mm、1:1</td></tr>
+    <tr><td>线条</td><td>只留切割轮廓；重复线会导致切两刀</td></tr>
+    <tr><td>图层</td><td>切割 / 雕刻分开，方便设不同功率</td></tr>
+    <tr><td>内角</td><td>R ≥ 1 mm（尖角切不干净）</td></tr>
+    <tr><td>零件间距</td><td>≥ 5 mm</td></tr>
+    <tr><td>切缝补偿</td><td>0.1~0.2 mm</td></tr>
+  </table>
+
+  <h2>一个反直觉的点</h2>
+  <p>
+    <b>你画的线不是刀路，是缝的中线。</b>激光有缝宽，切出来的孔会比图大、
+    切出来的外形会比图小。所以配合尺寸要按缝宽补偿，否则装不上。
+  </p>
+
+  <h2>安全</h2>
+  <ul>
+    <li>切割时人不离机，材料必须确认是可切的（PVC 会产生有毒气体）；</li>
+    <li>切完等几秒再开盖，避免烟尘扑面；</li>
+    <li>小件用双面胶固定，防止被吹飞或卡住。</li>
+  </ul>
+
+  <!-- 图片位置：切割件/装配
+  <figure>
+    <img src="images/laser.jpg" alt="激光切割件">
+    <figcaption>图 1 切割件与装配</figcaption>
+  </figure>
+  -->
+</main>
+
+<footer>
+  <div class="wrap">第 9 周 · 激光切割 · HTMLLog</div>
+</footer>
+
+</body>
+</html>

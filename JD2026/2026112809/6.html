@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · 嵌入式计算 · HTMLLog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html">从代码到实物 · HTMLLog</a>
+    <nav>
+      <a href="index.html">目录</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <h1>6 · 嵌入式计算</h1>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
+
+  <div class="note">
+    从"点灯"到"驱动电机"：PWM 呼吸灯、SG90 舵机、DRV8825 步进电机，
+    以及这次中期项目里的 OLED + DHT22 + 联网。
+  </div>
+
+  <h2>① PWM 呼吸灯（ESP32-S2）</h2>
+  <p>
+    用 LEDC 输出 PWM，占空比按正弦变化，做出呼吸效果。
+    ESP32 Arduino core 3.x 之后换成了新 API：
+  </p>
+<pre><code>ledcAttach(PIN, 5000, 10);      // 引脚、频率、分辨率
+ledcWrite(PIN, duty);            // 0~1023</code></pre>
+
+  <h2>② SG90 舵机</h2>
+  <p>
+    50 Hz PWM，脉宽 500~2400 μs 对应 0~180°，16 位分辨率下的换算：
+  </p>
+<pre><code>duty = (uint32_t)(us / 20000.0 * 65535);</code></pre>
+  <p>
+    <b>踩过的坑</b>：代码写 GPIO10，实物接的是 GPIO1，舵机完全不转。
+    排查了半小时，最后用万用表量通断才定位。
+    <b>教训：先确认"代码的引脚 = 实物的引脚"，再看逻辑。</b>
+  </p>
+
+  <h2>③ 步进电机（DRV8825）</h2>
+  <p>
+    STEP/DIR 控制，M0/M1/M2 设细分。电机"动几下就不动"多半是两个原因：
+  </p>
+  <ul>
+    <li><b>Vref 没标定</b>：电流过小带不动，过大触发过温保护。按 I<sub>fs</sub> = V<sub>ref</sub>/(8·R<sub>s</sub>) 算；</li>
+    <li><b>SLP / RST 没拉高</b>：驱动芯片处于休眠态。</li>
+  </ul>
+
+  <h2>④ 传感器与外设（中期项目用到）</h2>
+  <table>
+    <tr><th>器件</th><th>接口</th><th>要点</th></tr>
+    <tr><td>SSD1306 OLED</td><td>I2C（GPIO4/5）</td><td>地址 0x3C；中文要用 drawUTF8 + GB2312 字库</td></tr>
+    <tr><td>DHT22</td><td>单总线（GPIO6）</td><td>采样间隔 ≥2s，失败要重试并提示</td></tr>
+    <tr><td>SG90</td><td>PWM（GPIO7）</td><td>必须外部 5V 供电，与主控共地</td></tr>
+  </table>
+
+  <h2>小结</h2>
+  <p>
+    嵌入式的难点不在写代码，在<b>把硬件的不确定性收敛掉</b>：供电够不够、
+    引脚对不对、时序合不合规。每一条都要用仪器验证，不能靠猜。
+  </p>
+</main>
+
+<footer>
+  <div class="wrap">第 6 周 · 嵌入式计算 · HTMLLog</div>
+</footer>
+
+</body>
+</html>
