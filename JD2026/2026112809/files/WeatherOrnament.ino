@@ -1,19 +1,32 @@
 /*
- * ESP32-C3 SuperMini 自动感应翻转天气摆件
+ * ESP32-C3 SuperMini 自动感应翻转天气摆件 + 番茄钟 + 日程待办
  * -------------------------------------------------
  * 接线：
  *   OLED  SSD1306 0.96"  VCC->3V3  GND->GND  SDA->GPIO4  SCL->GPIO5
  *   DHT22                +->3V3    OUT->GPIO6   -->GND
  *   SG90                 橙(SIG)->GPIO7  红->5V  棕->GND
  * -------------------------------------------------
+ * 页面（6 页，每 6 秒切换）：
+ *   时钟 -> 天气 -> 室内 -> 状态 -> 番茄钟 -> 日程待办
+ *   番茄钟运行/暂停时，页面固定在番茄钟页
+ * -------------------------------------------------
+ * 板载 BOOT 键（GPIO9）：
+ *   短按：开始 / 暂停 / 继续番茄钟
+ *   长按 1.2 秒：复位番茄钟
+ *   注意：上电时不要按住 BOOT，否则会进入下载模式
+ * -------------------------------------------------
+ * 日程待办用手机浏览器管理：
+ *   与电脑同一 WiFi，访问时钟页 / 待办页底部显示的 http://IP
+ * -------------------------------------------------
  * 改 4 处：WIFI_SSID / WIFI_PASS / LAT,LON / CITY
- * 若舵机转动时板子复位，请改外部 5V 供电（代码不用改）
  */
 
 #include <Wire.h>
 #include <U8g2lib.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <WebServer.h>
+#include <Preferences.h>
 #include <time.h>
 #include <DHT.h>
 #include <ESP32Servo.h>
@@ -23,6 +36,7 @@
 #define PIN_SCL    5
 #define PIN_DHT    6
 #define PIN_SERVO  7
+#define PIN_BTN    9          // 板载 BOOT 键
 
 // ---------------- 需要修改的参数 ----------------
 const char* WIFI_SSID = "你的热点名称";
@@ -45,10 +59,22 @@ const uint32_t WEATHER_MS       = 600000;  // 天气 10 分钟
 const uint32_t WEATHER_RETRY_MS = 60000;   // 失败 1 分钟重试
 const uint32_t DRAW_MS          = 100;     // 刷新率
 
+// ---------------- 番茄钟参数 ----------------
+const uint32_t WORK_MS      = 25UL * 60 * 1000;   // 工作 25 分钟
+const uint32_t BREAK_MS     = 5UL * 60 * 1000;    // 短休 5 分钟
+const uint32_t LONG_MS      = 15UL * 60 * 1000;   // 每 4 轮长休 15 分钟
+const int      POMO_PAGES   = 6;
+
+// ---------------- 待办参数 ----------------
+#define MAX_TASKS 8
+#define TASK_LEN  33          // 最多 8 个汉字（24 字节）+ 结束符
+
 // ---------------- 对象 ----------------
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, U8X8_PIN_NONE);
 DHT dht(PIN_DHT, DHT22);
 Servo servo;
+WebServer server(80);
+Preferences prefs;
 
 // ---------------- 全局状态 ----------------
 int      g_page       = 0;
@@ -74,6 +100,28 @@ int  g_servoAngle = -1;
 
 bool g_weatherOK  = false;   // 最近一次天气是否成功（决定重试间隔）
 
+// 待办
+struct Task {
+  char text[TASK_LEN];
+  bool done;
+};
+Task g_tasks[MAX_TASKS];
+int  g_taskCount = 0;
+
+// 番茄钟
+enum PomoState { POMO_IDLE, POMO_WORK, POMO_BREAK, POMO_PAUSED };
+PomoState g_pomoState = POMO_IDLE;
+bool      g_pomoIsWork = true;      // 暂停前处于工作段
+uint32_t  g_pomoEnd    = 0;         // 当前阶段结束时刻
+uint32_t  g_pomoRemain = WORK_MS;   // 暂停/空闲时的剩余
+int       g_pomoCycle  = 0;         // 已完成的工作轮数
+uint32_t  g_flashUntil = 0;         // “时间到”提示
+
+// 按键
+bool     g_btnPrev    = HIGH;
+uint32_t g_btnDownAt  = 0;
+bool     g_btnLongFired = false;
+
 #define F_CN    u8g2_font_wqy12_t_gb2312
 #define F_BIG   u8g2_font_fub20_tf
 #define F_HUGE  u8g2_font_fub25_tf
@@ -98,6 +146,251 @@ const char* weatherText(int code) {
   if (code >= 85 && code <= 86) return "阵雪";
   if (code >= 95) return "雷阵雨";
   return "未知";
+}
+
+String ipText() {
+  if (WiFi.status() == WL_CONNECTED) return WiFi.localIP().toString();
+  return String("未连接");
+}
+
+// ---------------- 待办存取 ----------------
+void tasksLoad() {
+  g_taskCount = 0;
+  String s = prefs.getString("tasks", "");
+  int start = 0;
+  while (start < (int)s.length() && g_taskCount < MAX_TASKS) {
+    int nl = s.indexOf('\n', start);
+    if (nl < 0) nl = s.length();
+    String line = s.substring(start, nl);
+    int bar = line.indexOf('|');
+    if (bar > 0) {
+      g_tasks[g_taskCount].done = (line[0] == '1');
+      String t = line.substring(bar + 1);
+      strncpy(g_tasks[g_taskCount].text, t.c_str(), TASK_LEN - 1);
+      g_tasks[g_taskCount].text[TASK_LEN - 1] = '\0';
+      g_taskCount++;
+    }
+    start = nl + 1;
+  }
+}
+
+void tasksSave() {
+  String s;
+  for (int i = 0; i < g_taskCount; i++) {
+    s += g_tasks[i].done ? '1' : '0';
+    s += '|';
+    s += g_tasks[i].text;
+    s += '\n';
+  }
+  prefs.putString("tasks", s);
+}
+
+void tasksAdd(const String& t) {
+  if (g_taskCount >= MAX_TASKS) return;
+  strncpy(g_tasks[g_taskCount].text, t.c_str(), TASK_LEN - 1);
+  g_tasks[g_taskCount].text[TASK_LEN - 1] = '\0';
+  g_tasks[g_taskCount].done = false;
+  g_taskCount++;
+  tasksSave();
+}
+
+void tasksToggle(int i) {
+  if (i < 0 || i >= g_taskCount) return;
+  g_tasks[i].done = !g_tasks[i].done;
+  tasksSave();
+}
+
+void tasksDelete(int i) {
+  if (i < 0 || i >= g_taskCount) return;
+  for (int k = i; k < g_taskCount - 1; k++) g_tasks[k] = g_tasks[k + 1];
+  g_taskCount--;
+  tasksSave();
+}
+
+// ---------------- 番茄钟 ----------------
+uint32_t pomoRemainMs() {
+  if (g_pomoState == POMO_WORK || g_pomoState == POMO_BREAK) {
+    int32_t d = (int32_t)(g_pomoEnd - millis());
+    return d > 0 ? (uint32_t)d : 0;
+  }
+  if (g_pomoState == POMO_PAUSED) return g_pomoRemain;
+  return WORK_MS;
+}
+
+const char* pomoStateText() {
+  switch (g_pomoState) {
+    case POMO_WORK:   return "工作中";
+    case POMO_BREAK:  return "休息中";
+    case POMO_PAUSED: return "已暂停";
+    default:          return "待开始";
+  }
+}
+
+void pomoStartWork() {
+  g_pomoState = POMO_WORK;
+  g_pomoEnd   = millis() + WORK_MS;
+  g_pomoIsWork = true;
+}
+
+void pomoToggle() {
+  if (g_pomoState == POMO_IDLE) {
+    pomoStartWork();
+  } else if (g_pomoState == POMO_WORK || g_pomoState == POMO_BREAK) {
+    g_pomoRemain = pomoRemainMs();
+    g_pomoIsWork = (g_pomoState == POMO_WORK);
+    g_pomoState  = POMO_PAUSED;
+  } else {   // PAUSED
+    g_pomoEnd  = millis() + g_pomoRemain;
+    g_pomoState = g_pomoIsWork ? POMO_WORK : POMO_BREAK;
+  }
+}
+
+void pomoReset() {
+  g_pomoState  = POMO_IDLE;
+  g_pomoRemain = WORK_MS;
+  g_pomoCycle  = 0;
+  g_flashUntil = 0;
+}
+
+void pomoTick() {
+  if (g_pomoState != POMO_WORK && g_pomoState != POMO_BREAK) return;
+  if ((int32_t)(millis() - g_pomoEnd) < 0) return;
+
+  g_flashUntil = millis() + 3000;
+  if (g_pomoState == POMO_WORK) {
+    g_pomoCycle++;
+    uint32_t dur = (g_pomoCycle % 4 == 0) ? LONG_MS : BREAK_MS;
+    g_pomoState = POMO_BREAK;
+    g_pomoEnd   = millis() + dur;
+  } else {
+    g_pomoState = POMO_WORK;
+    g_pomoEnd   = millis() + WORK_MS;
+  }
+}
+
+// ---------------- 按键 ----------------
+void buttonTask() {
+  bool v = digitalRead(PIN_BTN);
+
+  if (g_btnPrev == HIGH && v == LOW) {        // 按下
+    g_btnDownAt    = millis();
+    g_btnLongFired = false;
+  }
+  if (v == LOW && !g_btnLongFired && millis() - g_btnDownAt > 1200) {
+    g_btnLongFired = true;
+    pomoReset();
+    Serial.println("[番茄钟] 复位");
+  }
+  if (g_btnPrev == LOW && v == HIGH) {        // 松开
+    if (!g_btnLongFired) {
+      pomoToggle();
+      Serial.printf("[番茄钟] %s\n", pomoStateText());
+    }
+  }
+  g_btnPrev = v;
+}
+
+// ---------------- 网页 ----------------
+String esc(const String& s) {
+  String o;
+  for (int i = 0; i < (int)s.length(); i++) {
+    char c = s[i];
+    if (c == '&')      o += "&amp;";
+    else if (c == '<') o += "&lt;";
+    else if (c == '>') o += "&gt;";
+    else if (c == '"') o += "&quot;";
+    else               o += c;
+  }
+  return o;
+}
+
+String pageHtml() {
+  String h;
+  h += F("<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'>");
+  h += F("<meta name='viewport' content='width=device-width,initial-scale=1'>");
+  h += F("<title>天气摆件</title><style>");
+  h += F("body{font-family:sans-serif;max-width:520px;margin:16px auto;padding:0 12px;color:#222}");
+  h += F("h2{font-size:17px;margin:22px 0 10px}ul{padding:0;margin:0}");
+  h += F("li{list-style:none}.t{display:flex;justify-content:space-between;align-items:center;");
+  h += F("border:1px solid #ddd;border-radius:8px;padding:10px 12px;margin:8px 0}");
+  h += F("a{color:#0b5cad;text-decoration:none;margin-left:12px}");
+  h += F("input[type=text]{padding:9px;width:62%;border:1px solid #ccc;border-radius:8px}");
+  h += F("button{padding:9px 14px;border:0;background:#0b5cad;color:#fff;border-radius:8px}");
+  h += F(".done{color:#999;text-decoration:line-through}.m{color:#666;font-size:14px}");
+  h += F("</style></head><body>");
+  h += F("<h1 style='font-size:20px'>天气摆件</h1>");
+
+  // 番茄钟
+  h += F("<h2>番茄钟</h2><p class='m'>状态：");
+  h += pomoStateText();
+  uint32_t rem = pomoRemainMs();
+  char buf[16];
+  snprintf(buf, sizeof(buf), " %02lu:%02lu", (unsigned long)(rem / 60000), (unsigned long)((rem / 1000) % 60));
+  h += buf;
+  snprintf(buf, sizeof(buf), "（第 %d 轮）", g_pomoCycle + 1);
+  h += buf;
+  h += F("</p><p><a href='/pomo?do=start'>开始/继续</a><a href='/pomo?do=pause'>暂停</a>");
+  h += F("<a href='/pomo?do=reset'>复位</a><a href='/'>刷新</a></p>");
+
+  // 待办
+  h += F("<h2>日程待办</h2>");
+  h += F("<form action='/add' method='post'><input type='text' name='t' maxlength='8' ");
+  h += F("placeholder='输入待办（最多 8 字）'><button>添加</button></form><ul>");
+  if (g_taskCount == 0) {
+    h += F("<li class='m'>还没有待办，先添加一条。</li>");
+  }
+  for (int i = 0; i < g_taskCount; i++) {
+    h += F("<li><div class='t'><span");
+    if (g_tasks[i].done) h += F(" class='done'");
+    h += ">";
+    h += esc(String(g_tasks[i].text));
+    h += F("</span><span><a href='/toggle?i=");
+    h += i;
+    h += F("'>");
+    h += g_tasks[i].done ? "撤销" : "完成";
+    h += F("</a><a href='/del?i=");
+    h += i;
+    h += F("'>删除</a></span></div></li>");
+  }
+  h += F("</ul><p class='m'>最多 8 条，重启后保留。</p></body></html>");
+  return h;
+}
+
+void handleRoot() {
+  server.send(200, "text/html; charset=utf-8", pageHtml());
+}
+
+void handleAdd() {
+  String t = server.arg("t");
+  t.trim();
+  if (t.length() > 0) tasksAdd(t);
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
+void handleToggle() {
+  tasksToggle(server.arg("i").toInt());
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
+void handleDel() {
+  tasksDelete(server.arg("i").toInt());
+  server.sendHeader("Location", "/");
+  server.send(303);
+}
+
+void handlePomo() {
+  String d = server.arg("do");
+  if (d == "pause" && (g_pomoState == POMO_WORK || g_pomoState == POMO_BREAK)) {
+    pomoToggle();
+  } else if (d == "reset") {
+    pomoReset();
+  } else {   // start / 继续
+    if (g_pomoState == POMO_IDLE || g_pomoState == POMO_PAUSED) pomoToggle();
+  }
+  server.sendHeader("Location", "/");
+  server.send(303);
 }
 
 // ---------------- 启动自检 ----------------
@@ -362,21 +655,107 @@ void drawStatusPage() {
   }
 }
 
+void drawPomoPage() {
+  u8g2.setFont(F_CN);
+  u8g2.drawUTF8(2, 12, "番茄钟");
+
+  const char* st = pomoStateText();
+  int w = u8g2.getUTF8Width(st);
+  u8g2.drawUTF8(126 - w, 12, st);
+
+  uint32_t rem = pomoRemainMs();
+  char b[16];
+  snprintf(b, sizeof(b), "%02lu:%02lu",
+           (unsigned long)(rem / 60000), (unsigned long)((rem / 1000) % 60));
+  u8g2.setFont(F_HUGE);
+  w = u8g2.getUTF8Width(b);
+  u8g2.drawUTF8((128 - w) / 2, 44, b);
+
+  u8g2.setFont(F_CN);
+  if (millis() < g_flashUntil) {
+    drawCenter(62, "时间到");
+  } else if (g_pomoState == POMO_IDLE) {
+    drawCenter(62, "按 BOOT 开始");
+  } else if (g_pomoState == POMO_PAUSED) {
+    drawCenter(62, "按 BOOT 继续");
+  } else {
+    snprintf(b, sizeof(b), "第 %d 轮", g_pomoCycle + 1);
+    u8g2.drawUTF8(2, 62, b);
+    u8g2.setFont(F_SMALL);
+    const char* tip = "BOOT 暂停";
+    w = u8g2.getUTF8Width(tip);
+    u8g2.drawUTF8(126 - w, 62, tip);
+  }
+}
+
+void drawTasksPage() {
+  u8g2.setFont(F_CN);
+  u8g2.drawUTF8(2, 12, "日程待办");
+
+  // 右上方显示进度
+  char cnt[16];
+  snprintf(cnt, sizeof(cnt), "%d/%d", g_taskCount, MAX_TASKS);
+  int w = u8g2.getUTF8Width(cnt);
+  u8g2.drawUTF8(126 - w, 12, cnt);
+
+  if (g_taskCount == 0) {
+    u8g2.setFont(F_SMALL);
+    drawCenter(34, "手机浏览器打开");
+    drawCenter(48, ipText().c_str());
+    u8g2.setFont(F_CN);
+    drawCenter(62, "添加待办");
+    return;
+  }
+
+  // 每 4 秒滚动一条
+  static uint32_t lastScroll = 0;
+  static int scroll = 0;
+  if (g_taskCount > 3 && millis() - lastScroll > 4000) {
+    lastScroll = millis();
+    scroll = (scroll + 1) % g_taskCount;
+  }
+  if (scroll >= g_taskCount) scroll = 0;
+
+  for (int row = 0; row < 3; row++) {
+    int i = (scroll + row) % g_taskCount;
+    int y = 27 + row * 14;
+    if (g_tasks[i].done) {
+      u8g2.drawUTF8(2, y, "[x]");
+    } else {
+      u8g2.drawUTF8(2, y, "[ ]");
+    }
+    u8g2.drawUTF8(30, y, g_tasks[i].text);
+  }
+
+  u8g2.setFont(F_SMALL);
+  String s = "http://" + ipText();
+  w = u8g2.getUTF8Width(s.c_str());
+  u8g2.drawUTF8(126 - w, 63, s.c_str());
+}
+
 void drawPage() {
   u8g2.clearBuffer();
   switch (g_page) {
-    case 0: drawClockPage();  break;
-    case 1: drawWeatherPage();break;
-    case 2: drawIndoorPage(); break;
-    default: drawStatusPage();break;
+    case 0: drawClockPage();   break;
+    case 1: drawWeatherPage(); break;
+    case 2: drawIndoorPage();  break;
+    case 3: drawStatusPage();  break;
+    case 4: drawPomoPage();    break;
+    default: drawTasksPage();  break;
   }
   u8g2.sendBuffer();
 }
 
 void pageTask(uint32_t now) {
+  // 番茄钟运行/暂停时固定在番茄钟页
+  if (g_pomoState != POMO_IDLE) {
+    g_page = 4;
+    g_lastPage = now;
+    return;
+  }
   if (now - g_lastPage >= PAGE_MS) {
     g_lastPage = now;
-    g_page = (g_page + 1) % 4;
+    g_page = (g_page + 1) % POMO_PAGES;
   }
 }
 
@@ -387,6 +766,8 @@ void setup() {
   Serial.println();
   Serial.println("===== 天气摆件启动 =====");
 
+  pinMode(PIN_BTN, INPUT_PULLUP);
+
   Wire.begin(PIN_SDA, PIN_SCL, 400000);
   u8g2.setI2CAddress(0x3C << 1);
   u8g2.begin();
@@ -396,6 +777,9 @@ void setup() {
   ESP32PWM::allocateTimer(0);
   servo.setPeriodHertz(50);
 
+  prefs.begin("ornament", false);
+  tasksLoad();
+
   splash();
 
   WiFi.mode(WIFI_STA);
@@ -403,6 +787,13 @@ void setup() {
   WiFi.persistent(false);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   configTime(8 * 3600, 0, "ntp.aliyun.com", "cn.pool.ntp.org", "pool.ntp.org");
+
+  server.on("/", handleRoot);
+  server.on("/add", HTTP_POST, handleAdd);
+  server.on("/toggle", handleToggle);
+  server.on("/del", handleDel);
+  server.on("/pomo", handlePomo);
+  server.begin();
 
   g_lastPage    = millis();
   g_lastDht     = millis();
@@ -413,6 +804,10 @@ void setup() {
 // ---------------- loop ----------------
 void loop() {
   uint32_t now = millis();
+
+  server.handleClient();
+  buttonTask();
+  pomoTick();
 
   wifiTask(now);
   timeTask(now);
