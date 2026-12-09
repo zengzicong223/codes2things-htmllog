@@ -98,6 +98,33 @@
     <figcaption>图 1 初版联调：OLED、DHT22、SG90 与 ESP32-C3（舵机已降级为非主线功能）</figcaption>
   </figure>
 
+  <h3>3.3 主控选型：ESP32-S2 Mini → ESP32-C3 SuperMini</h3>
+  <p>
+    最早用的是手边现成的 <b>ESP32-S2 Mini</b>，屏幕能亮、WiFi 能连、NTP 也能跑通：
+  </p>
+  <figure class=portrait>
+    <img src="images/s2-first-try.jpg" alt="ESP32-S2 Mini 初版">
+    <figcaption>图 2 S2 Mini 初版：状态页显示 WiFi 信号 −32 dBm、IP 192.168.43.12、时间 17:28</figcaption>
+  </figure>
+  <p>
+    但接上 OLED 和 DHT22 之后问题来了：<b>3.3V 供电能力不够</b>——外设一多，电压被拉低，
+    屏幕偶尔花屏、主控偶发复位。S2 Mini 的 3V3 引脚只经过一颗小电流的 LDO，带不动多个外设。
+  </p>
+  <p>
+    换成 <b>ESP32-C3 SuperMini</b> 之后：
+  </p>
+  <ul>
+    <li>3V3 供电更稳，同时带 OLED + DHT22 不再掉压；</li>
+    <li>C3 是 RISC-V 单核 160 MHz，对这个规模的应用足够，功耗更低；</li>
+    <li>体积更小（比 S2 Mini 短一截），后面做结构件时更好塞；</li>
+    <li>USB 转串口集成在板上（CH343），烧录不用另接线。</li>
+  </ul>
+  <div class="note">
+    <b>教训：</b>选主控不能只看能不能跑起来，要看<b>供电余量</b>。
+    LDO 的输出电流、外设的峰值电流，要在选型时就算一遍；
+    等做结构件时再换主控，尺寸和孔位全都要重来。
+  </div>
+
   <h2>4. 物料清单</h2>
   <table>
     <tr><th>名称</th><th>型号 / 规格</th><th>数量</th><th>备注</th></tr>
