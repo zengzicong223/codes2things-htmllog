@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>7 · 中期创客项目 · 自动感应翻转天气摆件</title>
+<title>7 · 中期创客项目 · 桌面天气与番茄钟摆件</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,78 +18,95 @@
 </header>
 
 <main class="wrap">
-  <h1>中期创客项目：自动感应翻转天气摆件</h1>
+  <h1>中期创客项目：桌面天气与番茄钟摆件</h1>
   <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-09</p>
 
   <div class="note">
-    <strong>当前状态：</strong>电子部分（显示、联网、天气、室内温湿度、舵机翻转）已完成联调；
-    结构部分待实测尺寸后进入 SolidWorks 建模与打印。
+    <strong>当前状态：</strong>电子部分（显示、联网、天气、室内温湿度、番茄钟计时与按键交互）
+    已完成联调；结构部分待实测尺寸后进入 SolidWorks 建模与打印。
+  </div>
+
+  <div class="note">
+    <strong>方案调整：</strong>原计划做"舵机翻转天气标识牌"，联调后期发现两个问题：
+    ① 舵机堵转电流大（700mA），要额外的外部 5V 供电与大电容，整机复杂度上升；
+    ② 翻转动作每小时最多触发几次，信息价值低，实用性不如一块常亮的屏。
+    于是改为<b>用按键驱动的番茄钟</b>：交互频率高、不需要大电流执行机构，
+    也更贴合"放在桌上天天用"的定位。舵机方案的过程保留在第 3.2 节作为迭代记录。
   </div>
 
   <h2>1. 项目简介</h2>
   <p>
-    这是一个桌面天气摆件：屏幕分六页轮播——时钟、天气、室内温湿度、系统状态、番茄钟、日程待办；
-    同时根据温度自动把一块 Ø70 的标识牌翻到“凉”或“热”一面，
-    不依赖手机与云端 App 即可直观看到天气变化。
+    这是一个桌面摆件：屏幕分五页轮播——时钟、室外天气、室内温湿度、番茄钟、系统状态；
+    同时支持番茄钟工作法（25 分钟专注 / 5 分钟休息，每 4 轮一次长休息），
+    用一颗按键完成开始、暂停、重置，时间到用蜂鸣器提示。
+    不依赖手机与云端 App，插上 USB 就能用。
   </p>
   <ul>
     <li>主控：ESP32-C3 SuperMini，WiFi 联网</li>
+    <li>显示：0.96" OLED（SSD1306，128×64，I2C，地址 0x3C）</li>
     <li>时间：NTP 自动对时（东八区）</li>
     <li>天气：Open-Meteo 免费接口，每 10 分钟更新一次</li>
     <li>室内：DHT22 每 2.5 秒采样</li>
-    <li>动作：SG90 舵机翻转标识牌，26℃ 阈值 + 1℃ 迟滞</li>
+    <li>交互：单按键（短按开始/暂停，长按重置）+ 无源蜂鸣器提示</li>
   </ul>
 
   <h2>2. 需求与指标</h2>
   <table>
     <tr><th>需求</th><th>指标</th></tr>
-    <tr><td>显示信息</td><td>六页轮播，每 6 秒切换，0.96" OLED（128×64）</td></tr>
+    <tr><td>显示信息</td><td>五页轮播，每 6 秒切换，0.96" OLED（128×64）</td></tr>
     <tr><td>时间</td><td>联网后 NTP 自动对时，显示日期、星期、时分</td></tr>
     <tr><td>室外天气</td><td>温度、湿度、天气现象；10 分钟刷新，失败 60 秒重试</td></tr>
     <tr><td>室内温湿度</td><td>DHT22，2.5 秒采样，读数失败时屏幕提示</td></tr>
-    <tr><td>自动翻转</td><td>≥26.5℃ 转“热”，≤25.5℃ 转“凉”，中间迟滞防抖</td></tr>
-    <tr><td>可靠性</td><td>断网自动重连；舵机动作后断电防抖</td></tr>
+    <tr><td>番茄钟</td><td>专注 25 min / 短休 5 min / 长休 15 min（每 4 轮）；精度 ±1 s/25 min</td></tr>
+    <tr><td>按键交互</td><td>短按：开始 / 暂停；长按 2 s：重置本轮；去抖 30 ms</td></tr>
+    <tr><td>提醒</td><td>阶段切换时蜂鸣器响 3 声（约 2 kHz，每声 120 ms）</td></tr>
+    <tr><td>可靠性</td><td>断网自动重连；计时用 millis()，不阻塞主循环；断网不影响番茄钟</td></tr>
   </table>
 
   <h2>3. 系统方案与接线</h2>
   <p>
-    系统由主控、显示、室内传感器、执行机构四部分组成。主控通过 I2C 驱动 OLED，
-    通过单总线读取 DHT22，通过 PWM 控制舵机；WiFi 负责对时和拉取天气。
+    系统由主控、显示、室内传感器、人机交互四部分组成。主控通过 I2C 驱动 OLED，
+    通过单总线读取 DHT22，通过 PWM 驱动无源蜂鸣器，按键用内部上拉 + 低电平触发。
+    WiFi 负责对时和拉取天气。
   </p>
 
   <h3>3.1 引脚分配</h3>
   <table>
-    <tr><th>模块</th><th>模块引脚</th><th>接到 ESP32-C3</th><th>线色</th></tr>
-    <tr><td>OLED SSD1306</td><td>VCC / GND / SDA / SCL</td><td>3V3 / GND / GPIO4 / GPIO5</td><td>红 / 黑 / 蓝 / 黄</td></tr>
-    <tr><td>DHT22</td><td>+ / OUT / −</td><td>3V3 / GPIO6 / GND</td><td>红 / 绿 / 黑</td></tr>
-    <tr><td>SG90</td><td>红 VCC / 棕 GND / 橙 SIG</td><td>外部 5V+ / 共地 / GPIO7</td><td>红 / 棕 / 橙</td></tr>
+    <tr><th>模块</th><th>模块引脚</th><th>接到 ESP32-C3</th><th>说明</th></tr>
+    <tr><td>OLED SSD1306</td><td>VCC / GND / SDA / SCL</td><td>3V3 / GND / GPIO4 / GPIO5</td><td>I2C，地址 0x3C</td></tr>
+    <tr><td>DHT22</td><td>+ / OUT / −</td><td>3V3 / GPIO6 / GND</td><td>采样间隔 ≥ 2 s</td></tr>
+    <tr><td>按键</td><td>一端 / 另一端</td><td>GPIO3 / GND</td><td>内部上拉，按下为低</td></tr>
+    <tr><td>无源蜂鸣器</td><td>+ / −</td><td>GPIO10 / GND</td><td>PWM 驱动，串 100 Ω</td></tr>
   </table>
   <p>
     避开 GPIO2/8/9（启动模式与板载灯）、GPIO18/19（USB）、GPIO20/21（串口）、GPIO12–17（Flash）。
   </p>
 
-  <h3>3.2 接线与工作模式</h3>
-  <figure>
-    <img src="images/wiring.png" alt="ESP32-C3 天气摆件接线与工作模式图">
-    <figcaption>图 1　系统接线与舵机翻转模式（迟滞 1℃）</figcaption>
-  </figure>
-
-  <h3>3.3 舵机供电</h3>
+  <h3>3.2 方案调整记录（舵机 → 番茄钟）</h3>
+  <p>初版方案是"温度驱动舵机翻转 Ø70 标识牌"，已经联调通过，实测接线如下（现已停用）：</p>
+  <table>
+    <tr><th>模块</th><th>接线</th><th>问题</th></tr>
+    <tr><td>SG90 舵机</td><td>信号 GPIO7，电源外部 5V</td><td>堵转电流 700 mA，直接吃板载 5V 会拉低电压导致主控复位</td></tr>
+    <tr><td>外部 5V + 1000 µF + 1 kΩ</td><td>共地，电容并联在电源两端</td><td>为了一个"翻转"动作增加了一套供电，性价比低</td></tr>
+  </table>
   <p>
-    SG90 堵转电流可达 700mA，直接吃板载 5V（USB VBUS）在带牌动作时容易拉低电压导致复位。
-    因此舵机改用外部 5V 供电：外部电源负极与主控 GND 共地，信号仍接 GPIO7，
-    电源两端并 1000µF 电解电容，信号线串 1kΩ 限流。
+    <b>决策依据：</b>一个动作 1 小时最多触发几次，而番茄钟每天要用 4~8 次；
+    在"信息价值 / 接线复杂度 / 成本"三个维度上，番茄钟都更优，于是换掉。
   </p>
-  <figure>
-    <img src="images/servo-power.png" alt="舵机外部 5V 供电接线图">
-    <figcaption>图 2　舵机外部 5V 供电接法（外部电源只供舵机，不接主控 5V 脚）</figcaption>
-  </figure>
 
-  <h3>3.4 联调实物</h3>
+  <h3>3.3 初版联调照片（舵机方案）</h3>
   <figure>
-    <img src="images/prototype.jpg" alt="电子部分联调实物">
-    <figcaption>图 3　OLED、DHT22、SG90 与 ESP32-C3 联调（结构件尚未制作）</figcaption>
+    <img src="images/prototype.jpg" alt="初版联调（舵机方案）">
+    <figcaption>图 1 初版联调：OLED、DHT22、SG90 与 ESP32-C3（舵机方案，已停用）</figcaption>
   </figure>
+  <div class="note">
+    这张图保留作为<b>迭代证据</b>：方案不是一次定对的，改了之后原来的接线图与供电图都作废了。
+    新版接线图与实拍照片待补。
+  </div>
+  <p>
+    旧方案的两张图（系统接线图 <code>wiring.png</code>、舵机供电图 <code>servo-power.png</code>）
+    仍在 <code>images/</code> 目录中，但已不适用于当前方案，因此不在本页展示。
+  </p>
 
   <h2>4. 物料清单</h2>
   <table>
@@ -97,31 +114,98 @@
     <tr><td>主控板</td><td>ESP32-C3 SuperMini（CH343，4MB Flash）</td><td>1</td><td>Arduino IDE 开发</td></tr>
     <tr><td>显示屏</td><td>SSD1306 0.96" 128×64 I2C</td><td>1</td><td>地址 0x3C</td></tr>
     <tr><td>温湿度传感器</td><td>DHT22（AM2302）模块</td><td>1</td><td>室内测量</td></tr>
-    <tr><td>舵机</td><td>SG90 9g</td><td>1</td><td>翻转标识牌</td></tr>
-    <tr><td>电源</td><td>5V/1A 充电头 + USB 转 2P 杜邦线</td><td>1</td><td>舵机独立供电</td></tr>
-    <tr><td>电容 / 电阻</td><td>1000µF 电解电容、1kΩ 电阻</td><td>各 1</td><td>稳压与限流</td></tr>
-    <tr><td>杜邦线</td><td>母对母 / 公对母</td><td>若干</td><td>2.54mm</td></tr>
+    <tr><td>按键</td><td>6×6 轻触开关</td><td>1</td><td>短按/长按复用</td></tr>
+    <tr><td>蜂鸣器</td><td>无源蜂鸣器 3V</td><td>1</td><td>PWM 驱动，需方波</td></tr>
+    <tr><td>电阻</td><td>100 Ω</td><td>1</td><td>蜂鸣器限流</td></tr>
+    <tr><td>杜邦线</td><td>母对母 / 公对母</td><td>若干</td><td>2.54 mm</td></tr>
+    <tr><td>供电</td><td>USB Type-C 5V</td><td>1</td><td>整机电流 < 200 mA</td></tr>
   </table>
 
   <h2>5. 软件设计</h2>
   <p>
-    程序采用“任务函数 + 时间戳”的非阻塞结构：<code>wifiTask</code>、<code>dhtTask</code>、
-    <code>weatherTask</code>、<code>flipTask</code>、<code>pageTask</code> 各自按间隔执行，
-    主循环负责按 10Hz 刷新屏幕。中文统一用 <code>drawUTF8()</code> 配合 GB2312 字库绘制。
+    程序采用"任务函数 + 时间戳"的非阻塞结构：<code>wifiTask</code>、<code>dhtTask</code>、
+    <code>weatherTask</code>、<code>keyTask</code>、<code>pomodoroTask</code>、<code>pageTask</code>
+    各自按间隔执行，主循环负责按 10 Hz 刷新屏幕。中文统一用 <code>drawUTF8()</code> 配合 GB2312 字库绘制。
   </p>
 
-  <h3>5.1 天气解析</h3>
+  <h3>5.1 番茄钟状态机</h3>
+  <p>四个状态：空闲、专注、短休、长休。每完成 4 个专注段进入长休。</p>
+<pre><code>enum Phase { IDLE, FOCUS, BREAK_S, BREAK_L };
+
+void pomodoroTask() {
+  if (g_phase == IDLE || !g_running) return;
+
+  uint32_t now = millis();
+  if (now - g_lastTick &gt;= 1000) {          // 1 Hz 走时
+    g_lastTick += 1000;
+    if (g_remain &gt; 0) g_remain--;
+  }
+
+  if (g_remain == 0) {                     // 阶段结束
+    beep(3);
+    if (g_phase == FOCUS) {
+      g_done++;
+      g_phase = (g_done % 4 == 0) ? BREAK_L : BREAK_S;
+      g_remain = (g_phase == BREAK_L ? 15 : 5) * 60;
+    } else {
+      g_phase = FOCUS;
+      g_remain = 25 * 60;
+    }
+  }
+}</code></pre>
+  <p>
+    <b>为什么用 <code>millis()</code> 而不是 <code>delay()</code>：</b>
+    番茄钟要 25 分钟不停走，而屏幕每 100 ms 要刷新一次、WiFi 要维持连接。
+    用 <code>delay(60000)</code> 会让整机卡死，只能靠"时间戳比较"来分时。
+  </p>
+
+  <h3>5.2 按键：短按与长按</h3>
+<pre><code>void keyTask() {
+  static uint32_t pressAt = 0;
+  static bool pressed = false;
+  bool down = (digitalRead(KEY_PIN) == LOW);
+
+  if (down &amp;&amp; !pressed) {          // 按下：去抖 30 ms
+    delay(30);
+    if (digitalRead(KEY_PIN) == LOW) { pressed = true; pressAt = millis(); }
+  }
+  if (!down &amp;&amp; pressed) {           // 松开：判定
+    pressed = false;
+    uint32_t held = millis() - pressAt;
+    if (held &gt;= 2000) {              // 长按 2 s：重置
+      g_phase = FOCUS; g_remain = 25 * 60; g_running = false; beep(2);
+    } else {                          // 短按：开始 / 暂停
+      g_running = !g_running; beep(1);
+    }
+  }
+}</code></pre>
+  <p>
+    <b>按键的两个坑：</b>① 机械抖动会导致一次按下触发多次，必须去抖；
+    ② 不能用"按下即触发"做长按，必须记录按下时刻、在松开时比较时长。
+  </p>
+
+  <h3>5.3 蜂鸣器提示音</h3>
+  <p>无源蜂鸣器不会自己发声，必须给方波。用 LEDC 输出 2 kHz、50% 占空比的方波，按时长开关：</p>
+<pre><code>void beep(int times) {
+  for (int i = 0; i &lt; times; i++) {
+    ledcWriteTone(BEEP_PIN, 2000);   // 2 kHz
+    delay(120);
+    ledcWriteTone(BEEP_PIN, 0);      // 停
+    delay(80);
+  }
+}</code></pre>
+
+  <h3>5.4 天气解析的一个坑（保留）</h3>
   <p>
     Open-Meteo 返回的 JSON 中，<code>current_units</code> 在前、<code>current</code> 在后，
-    两者都含同名字段。用 <code>indexOf</code> 会先命中单位（“°C”“%”），导致温度恒为 0.0。
+    两者都含同名字段。用 <code>indexOf</code> 会先命中单位（"°C"、"%"），导致温度恒为 0.0。
     改为 <code>lastIndexOf</code> 取最后一次出现，即真实数值。
   </p>
 <pre><code>float readField(const String&amp; p, const String&amp; key) {
-  int i = p.lastIndexOf(key);          // 跳过 current_units 里的单位
+  int i = p.lastIndexOf(key);        // 跳过 current_units 里的单位
   if (i &lt; 0) return NAN;
   int c = p.indexOf(':', i + key.length());
   if (c &lt; 0) return NAN;
-
   int e = c + 1;
   while (e &lt; (int)p.length()) {
     char ch = p[e];
@@ -131,65 +215,53 @@
   return p.substring(c + 1, e).toFloat();
 }</code></pre>
 
-  <h3>5.2 翻转迟滞</h3>
-  <p>
-    只在越过阈值时动作一次，中间 1℃ 为死区，避免在 26℃ 附近反复翻转；
-    动作完成立即 <code>detach()</code>，防止舵机持续堵转发热。
-  </p>
-<pre><code>if (!g_servoHot &amp;&amp; t &gt;= FLIP_HIGH) {      // ≥26.5℃
-  g_servoHot = true;
-  moveServoTo(HOT_ANGLE);                  // 30°
-} else if (g_servoHot &amp;&amp; t &lt;= FLIP_LOW) {  // ≤25.5℃
-  g_servoHot = false;
-  moveServoTo(COLD_ANGLE);                 // 150°
-}</code></pre>
-
-  <p>完整程序：<a href="files/WeatherOrnament.ino">下载 WeatherOrnament.ino</a></p>
-
   <h2>6. 调试记录</h2>
   <table>
     <tr><th>现象</th><th>原因</th><th>解决</th></tr>
     <tr><td>编译报错找不到 U8g2lib.h</td><td>未安装库</td><td>库管理器安装 U8g2</td></tr>
-    <tr><td>编译报错 text section exceeds</td><td>分区表 APP 空间只有 1MB</td><td>分区改为 No OTA (2MB APP/2MB SPIFFS)</td></tr>
+    <tr><td>编译报错 text section exceeds</td><td>分区表 APP 空间只有 1MB</td><td>分区改为 No OTA（2MB APP/2MB SPIFFS）</td></tr>
     <tr><td>Failed to verify partition table / invalid magic 0xccdf</td><td>分区表损坏</td><td>全片擦除后重新上传</td></tr>
-    <tr><td>天气恒为 0.0C / 0% / code=0</td><td>JSON 中单位字段在前，indexOf 命中 “°C”“%”</td><td>改用 lastIndexOf 取 current 数值</td></tr>
+    <tr><td>天气恒为 0.0℃ / 0% / code=0</td><td>JSON 中单位字段在前，indexOf 命中单位</td><td>改用 lastIndexOf 取 current 数值</td></tr>
     <tr><td>OLED 中文缺字</td><td>drawStr 不解析 UTF-8；chinese1 字库字符不全</td><td>统一 drawUTF8 + wqy12 gb2312 字库</td></tr>
     <tr><td>OLED 不亮</td><td>供电或 I2C 接线问题</td><td>核对 3V3/GND/GPIO4/GPIO5，确认地址 0x3C</td></tr>
-    <tr><td>舵机动作时可能复位</td><td>板载 5V 带载能力不足</td><td>改外部 5V，共地，并 1000µF、串 1kΩ</td></tr>
+    <tr><td>按一次键触发多次</td><td>机械抖动</td><td>加 30 ms 去抖，并改为"松开时判定"</td></tr>
+    <tr><td>蜂鸣器只有"咔"声没有音调</td><td>用了有源蜂鸣器 / 没给方波</td><td>换无源蜂鸣器，用 ledcWriteTone 给 2 kHz</td></tr>
+    <tr><td>计时越走越慢</td><td>用 delay() 累加，被屏幕刷新拖慢</td><td>改用 millis() 时间戳比较</td></tr>
   </table>
-
-  <h3>时间线</h3>
+  <p><b>时间线</b></p>
   <ul>
     <li>完成 OLED 点亮与 I2C 扫描，跑通 NTP 时钟页</li>
-    <li>接入 Open-Meteo，定位并修复 0.0C 解析问题</li>
+    <li>接入 Open-Meteo，定位并修复 0.0℃ 解析问题</li>
     <li>合并 DHT22，室内页读数稳定（约 20.3℃ / 63%）</li>
-    <li>加入 SG90 翻转逻辑与外部供电方案</li>
-    <li>生成系统接线图与舵机供电图，制作临时纸板件验证布局</li>
+    <li>完成舵机翻转逻辑与外部供电方案（后停用）</li>
+    <li>方案调整：改为按键 + 番茄钟，重写任务结构与状态机</li>
+    <li>完成按键去抖、长短按判定、蜂鸣器提示音</li>
   </ul>
 
   <h2>7. 当前进度与下一步</h2>
   <table>
     <tr><th>模块</th><th>状态</th><th>说明</th></tr>
-    <tr><td>电子联调</td><td>已完成</td><td>显示、联网、天气、室内、舵机均可用</td></tr>
+    <tr><td>显示 / 联网 / 天气</td><td>已完成</td><td>五页轮播正常</td></tr>
+    <tr><td>室内温湿度</td><td>已完成</td><td>DHT22 读数稳定</td></tr>
+    <tr><td>番茄钟 + 按键 + 蜂鸣器</td><td>已完成</td><td>长短按、阶段切换、提示音均正常</td></tr>
     <tr><td>结构建模</td><td>进行中</td><td>待实测尺寸后完成 SolidWorks 五模块</td></tr>
     <tr><td>结构加工</td><td>未开始</td><td>3D 打印 / 激光切割</td></tr>
     <tr><td>整机装配</td><td>未开始</td><td>依赖结构件</td></tr>
   </table>
-
   <p>结构方案已确定的外形参数：</p>
   <ul>
-    <li>主底座 100.5 × 120 × 5mm，内腔 90 × 108 × 4mm，圆角 R10</li>
-    <li>OLED 安装面前倾 15°；舵机摇臂轴心高 35mm</li>
-    <li>翻转标识牌 Ø70mm，正反面为“凉 / 热”</li>
-    <li>主控仓 24 × 19mm，舵机支架、立柱/背板、前装饰面板共五个模块</li>
+    <li>主底座 100.5 × 120 × 5 mm，内腔 90 × 108 × 4 mm，圆角 R10</li>
+    <li>OLED 安装面前倾 15°，视角更舒服</li>
+    <li>按键开孔 Ø6 mm，位置在面板右下，便于单手操作</li>
+    <li>主控仓 24 × 19 mm，蜂鸣器开孔 Ø12 mm（背面出音）</li>
   </ul>
 
   <p>下一步计划：</p>
   <ol>
-    <li>实测 C3、OLED、DHT22、SG90 的外形与孔距，更新建模参数</li>
+    <li>实测 C3、OLED、DHT22、按键、蜂鸣器的外形与孔距，更新建模参数</li>
     <li>完成五模块建模并输出加工文件</li>
-    <li>打印/切割后装配，验证翻转视角与重心</li>
-    <li>外部 5V 正式供电，做 30 分钟稳定性测试</li>
+    <li>打印/切割后装配，验证按键手感与屏幕视角</li>
+    <li>连续运行 2 小时，验证计时精度与 WiFi 稳定性</li>
   </ol>
 </main>
 
