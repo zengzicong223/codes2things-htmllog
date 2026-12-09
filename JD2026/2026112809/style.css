@@ -193,3 +193,12 @@ footer {
   h2 { font-size: 18px; }
   p, li { font-size: 15px; }
 }
+
+/* 竖构图照片限宽，避免页面被拉得太长 */
+figure.portrait img {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+/* 图片下方留白，避免与正文贴太近 */
+figure { margin: 26px 0; }

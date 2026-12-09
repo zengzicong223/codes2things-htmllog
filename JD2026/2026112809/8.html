@@ -62,6 +62,20 @@ msp.add_lwpolyline(pts, close=True)              # 写入 DXF</code></pre>
     <li>用了"用户贡献"库的电阻，点放置报 <code>download.svg 不是有效的 JSON</code> → 改用系统库 / 立创商城；</li>
     <li>3D 预览里元件位置和 2D 不一致 → 是部分元件没有 3D 模型，不影响 Gerber。</li>
   </ul>
+<h2>实物：3D 预览</h2>
+  <p>
+    立创 EDA 的 3D 预览：蓝色阻焊、金色焊盘，中间那片金色图形就是导入的
+    45×45 mm 丝印头像（由线稿 DXF 矢量化而来）。
+  </p>
+  <figure>
+    <img src="images/pcb-3d.png" alt="图 1 PCB 3D 预览（含丝印头像）">
+    <figcaption>图 1 PCB 3D 预览（含丝印头像）</figcaption>
+  </figure>
+  <div class="note">
+    <b>看 3D 预览的三个作用：</b>① 检查元件是否互相干涉；
+    ② 检查丝印有没有压在焊盘上（压了会被自动挖掉）；
+    ③ 确认板框尺寸与安装孔位置。
+  </div>
 </main>
 
 <footer>
