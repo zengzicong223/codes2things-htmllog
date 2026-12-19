@@ -19,11 +19,11 @@
 
 <main class="wrap">
   <h1>11 · 期末创新项目：4 寸晶圆真空吸附装置</h1>
-  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-18</p>
+  <p class="meta">曾子聪 · 2026112809 · JD2026 · 更新于 2026-12-19</p>
 
   <div class="note">
     <strong>我的分工：</strong>在这个小组项目里，我负责 <b>3D 建模（SolidWorks）与 3D 打印</b> 部分。
-    电路、气路与联调由组内其他同学负责，本页主要记录结构件的建模与问题排查。
+    后续也参与了<b>部分焊接与组装</b>。电路、气路与烧录由组内其他同学负责，本页主要记录我做过的内容。
   </div>
 
   <h2>1. 项目简介</h2>
@@ -198,6 +198,72 @@
     欠定义的线会悄悄跟着别的尺寸跑——改一个 1.2 的宽度，能把一圈同心圆带偏。
     现在养成的习惯是：每画一步就看一眼“欠定义”提示，能锁的关系先锁死，再标尺寸。
   </div>
+
+  <h2>6. 现场组装与联调（2026-12-19）</h2>
+  <p>
+    建模完成之后，下午跟着组里做了焊接和装配。我的分工也从「3D 建模和打印」
+    扩展到了<b>部分焊接与组装</b>。
+  </p>
+
+  <h3>6.1 焊接</h3>
+  <p>
+    我负责的那部分焊接没有出问题，焊点正常、通电检查通过。
+  </p>
+
+  <h3>6.2 烧录时遇到的问题（负责烧录的同学遇到）</h3>
+  <figure>
+    <img src="images/flash-error.jpg" alt="烧录报错串口日志">
+    <figcaption>图 2 烧录时串口不停循环输出：partition 0 invalid magic number 0xccce / Failed to verify partition table</figcaption>
+  </figure>
+  <p>串口日志（ESP32C3 Dev Module，COM6，115200）：</p>
+<pre><code>ESP-ROM:esp32c3-... Build:Feb 7 2021
+rst:0x3 (RTC_SW_SYS_RST),boot:0xe (SPI_FAST_FLASH_BOOT)
+mode:DIO, clock div:1
+...
+E (35) flash_parts: partition 0 invalid magic number 0xccce
+E (35) boot: Failed to verify partition table
+E (35) boot: load partition table error!</code></pre>
+  <p>
+    <b>归属：</b>这是烧录 / 分区表层面的问题（固件或分区表没写对，芯片反复启动失败），
+    不是接线或外设问题，由负责烧录的同学排查。
+  </p>
+
+  <h3>6.3 组装时遇到的两个问题</h3>
+  <table>
+    <tr><th>问题</th><th>怎么解决</th></tr>
+    <tr>
+      <td>对工件不熟悉——各个零件、开关、端子不知道该怎么装</td>
+      <td>把照片 / 图纸给 AI，让 AI 说明装配顺序和每个端子的对应关系，照着一步步装</td>
+    </tr>
+    <tr>
+      <td>接线过多、过乱，线束交叉在一块儿</td>
+      <td>让 AI 帮忙按功能梳理：电源 / 地 / 信号分组，每根线对应哪个引脚写清楚，再逐根接</td>
+    </tr>
+  </table>
+
+  <h3>6.4 现场照片</h3>
+  <figure>
+    <img src="images/assembly-field.jpg" alt="组装现场">
+    <figcaption>图 3 组装现场：面包板、ESP32-C3、继电器模块、万用表与打印件</figcaption>
+  </figure>
+  <figure>
+    <img src="images/assembly-switch.jpg" alt="微动开关接线">
+    <figcaption>图 4 微动开关与端子线（橙色件是 3D 打印的壳体）</figcaption>
+  </figure>
+  <figure>
+    <img src="images/assembly-part.jpg" alt="气动部件装配">
+    <figcaption>图 5 气动 / 真空部件的装配：手持元件与金属接头</figcaption>
+  </figure>
+
+  <h3>6.5 这一天的体会</h3>
+  <ul>
+    <li><b>很累：</b>从建模、打印到焊线、装配，一天下来人很累。</li>
+    <li><b>AI 很强：</b>不熟悉的工件、乱成一团的线，把问题说清楚给 AI，它能一步步讲怎么装、怎么接——
+        这次现场的两个卡点都是靠它解开的。</li>
+    <li><b>分工、分类必须完善：</b>分工不明确、线束不分类，现场就会变乱、互相等。
+        这次踩到了这个坑：下次动手之前，先把分工定清楚，线按功能分类、编号。</li>
+    <li><b>很有成就感：</b>从建模、打印，到焊好、装好，一步一步把这个项目做出来，很有成就感。</li>
+  </ul>
 
   <p>
     后面的 Hackathon（12/19—12/20，X9304）和组内联调进展，会继续补在本页。
