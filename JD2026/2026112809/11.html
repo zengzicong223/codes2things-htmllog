@@ -101,6 +101,18 @@ ESP32（判断在位 / 不在位）
         <td>承托全部零件；与固定座用 2020 型材/角码/M3 螺丝固定，不用胶水</td></tr>
   </table>
 
+  <h3>4.1 新器件建模（2026-12-19）</h3>
+  <p>按修改后的方案重新建的固定座和底板：</p>
+  <figure>
+    <img src="images/part-holder-20261219.png" alt="固定座建模（零件9）">
+    <figcaption>图 1 固定座（零件9）：立柱顶部带圆孔，底板有两个安装孔</figcaption>
+  </figure>
+  <figure>
+    <img src="images/part-base-20261219.png" alt="方形底板建模（零件7）">
+    <figcaption>图 2 方形底板（零件7）：四角安装孔 + 中心圆孔 + 环形特征</figcaption>
+  </figure>
+
+
   <h2>5. 工艺原理</h2>
   <p>
     用一台桌面装置模拟<b>晶圆的无接触真空固定与在位检测</b>：
@@ -160,7 +172,7 @@ void loop() {
   <h3>8.1 烧录时遇到的问题（负责烧录的同学遇到）</h3>
   <figure>
     <img src="images/flash-error.jpg" alt="烧录报错串口日志">
-    <figcaption>图 1 烧录时串口不停循环输出：partition 0 invalid magic number 0xccce / Failed to verify partition table</figcaption>
+    <figcaption>图 3 烧录时串口不停循环输出：partition 0 invalid magic number 0xccce / Failed to verify partition table</figcaption>
   </figure>
 <pre><code>ESP-ROM:esp32c3-... Build:Feb 7 2021
 rst:0x3 (RTC_SW_SYS_RST),boot:0xe (SPI_FAST_FLASH_BOOT)
@@ -176,11 +188,11 @@ E (35) boot: load partition table error!</code></pre>
 
   <figure>
     <img src="images/flash-debug-hello.jpg" alt="最小测试程序串口输出">
-    <figcaption>图 2 用最小测试程序验证：只有 ROM 启动日志，没有 "HELLO ESP32C3" / "loop" 输出</figcaption>
+    <figcaption>图 4 用最小测试程序验证：只有 ROM 启动日志，没有 "HELLO ESP32C3" / "loop" 输出</figcaption>
   </figure>
   <figure>
     <img src="images/flash-debug-sketch.jpg" alt="项目主程序串口输出">
-    <figcaption>图 3 换成期末项目主程序（setup 里打印 Wafer vacuum chuck ready.）后，串口同样只有 ROM 日志</figcaption>
+    <figcaption>图 5 换成期末项目主程序（setup 里打印 Wafer vacuum chuck ready.）后，串口同样只有 ROM 日志</figcaption>
   </figure>
   <div class="note">
     <b>进展（2026-12-19 19:45）：</b>问题还没有解决，仍在排查中。
@@ -205,15 +217,15 @@ E (35) boot: load partition table error!</code></pre>
   <h3>8.3 现场照片</h3>
   <figure>
     <img src="images/assembly-field.jpg" alt="组装现场">
-    <figcaption>图 4 组装现场：面包板、ESP32-C3、继电器模块、万用表与打印件</figcaption>
+    <figcaption>图 6 组装现场：面包板、ESP32-C3、继电器模块、万用表与打印件</figcaption>
   </figure>
   <figure>
     <img src="images/assembly-switch.jpg" alt="微动开关接线">
-    <figcaption>图 5 微动开关与端子线（橙色件是 3D 打印的壳体）</figcaption>
+    <figcaption>图 7 微动开关与端子线（橙色件是 3D 打印的壳体）</figcaption>
   </figure>
   <figure>
     <img src="images/assembly-part.jpg" alt="气动部件装配">
-    <figcaption>图 6 气动 / 真空部件的装配：手持元件与金属接头</figcaption>
+    <figcaption>图 8 气动 / 真空部件的装配：手持元件与金属接头</figcaption>
   </figure>
 
   <h3>8.4 这一天的体会</h3>
@@ -234,7 +246,7 @@ E (35) boot: load partition table error!</code></pre>
   </p>
   <figure>
     <img src="images/wafer-chuck-sw.png" alt="晶圆真空吸附装置 SolidWorks 装配体">
-    <figcaption>图 7 前期建模：底座腔体 + 吸附面板 + 气管接头 + 晶圆（打印版）装配体</figcaption>
+    <figcaption>图 9 前期建模：底座腔体 + 吸附面板 + 气管接头 + 晶圆（打印版）装配体</figcaption>
   </figure>
   <table>
     <tr><th>零件</th><th>外形尺寸</th><th>关键特征</th></tr>
