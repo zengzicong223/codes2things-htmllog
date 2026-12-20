@@ -166,7 +166,7 @@ void loop() {
           离位 → <code>[SENSOR] no wafer</code>、<code>[PUMP] OFF: normal release</code></td>
       <td><b>通过</b>（2026-12-20 08:45 串口日志）</td>
     </tr>
-    <tr><td>在位吸附</td><td>放浅色薄片到吸盘上</td><td>泵抽气 → 吸住薄片</td><td>待测</td></tr>
+    <tr><td>在位吸附</td><td>放浅色薄片到吸盘上</td><td>泵抽气 → 吸住薄片</td><td>初步成功（吸附条件与代码相反，见第 9 节）</td></tr>
     <tr><td>拿走释放</td><td>拿走薄片</td><td>继电器断开 → 释放</td><td>待测</td></tr>
     <tr><td>气路密封</td><td>开机抽气，检查各接口</td><td>接口无漏气</td><td>待测</td></tr>
   </table>
@@ -273,6 +273,29 @@ E (35) boot: load partition table error!</code></pre>
     <li><b>很有成就感：</b>从建模、打印，到焊好、装好，一步一步把这个项目做出来，很有成就感。</li>
   </ul>
 
+  <h2>9. 第一次整机调试成功（2026-12-20）</h2>
+  <p>
+    整机大体已经组装好：亚克力底板、吸盘与光电开关固定座、继电器模块、气管、电池组都装上了。
+    今天做了第一次整机调试，<b>调试成功</b>。
+  </p>
+  <p>组装完成的样子：</p>
+  <figure>
+    <img src="images/first-test-20261220.jpg" alt="整机大体组装完成">
+    <figcaption>图 11 整机大体组装完成（2026-12-20）：打印固定座、继电器、真空泵与电池组</figcaption>
+  </figure>
+
+  <p>第一次调试成功的视频（7 秒）：</p>
+  <video controls preload="metadata" style="width:100%;max-width:640px;display:block;margin:16px auto;border-radius:6px;">
+    <source src="files/first-test-20261220.mp4" type="video/mp4">
+    你的浏览器不支持视频播放，<a href="files/first-test-20261220.mp4">点此下载</a>。
+  </video>
+
+  <div class="note">
+    <b>接下来的修改：</b>调试中发现<b>吸附条件与预期代码相反</b>——
+    按现在的判断，薄片在位 / 离位时的动作和设计正好反了。
+    接下来修改判断条件（或继电器触发电平），改完重新测试。
+  </div>
+
   <h2>附录：前期方案——4 件套 SolidWorks 建模记录</h2>
   <p>
     在最终简化为在位演示台之前，用 SolidWorks 做过一版完整的 4 寸晶圆真空吸附装置
@@ -281,7 +304,7 @@ E (35) boot: load partition table error!</code></pre>
   </p>
   <figure>
     <img src="images/wafer-chuck-sw.png" alt="晶圆真空吸附装置 SolidWorks 装配体">
-    <figcaption>图 11 前期建模：底座腔体 + 吸附面板 + 气管接头 + 晶圆（打印版）装配体</figcaption>
+    <figcaption>图 12 前期建模：底座腔体 + 吸附面板 + 气管接头 + 晶圆（打印版）装配体</figcaption>
   </figure>
   <table>
     <tr><th>零件</th><th>外形尺寸</th><th>关键特征</th></tr>
