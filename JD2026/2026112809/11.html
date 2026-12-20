@@ -328,6 +328,43 @@ E (35) boot: load partition table error!</code></pre>
     <b>当前状态：</b>整机总装完成，调试成功——在位吸附、拿走释放都能按预期动作。
   </div>
 
+  <p>小组合照（2026-12-20 11:43）：中间同学手上拿的就是做好的演示台。</p>
+  <figure>
+    <img src="images/group-photo-20261220.jpg" alt="小组合照">
+    <figcaption>图 15 小组合照（2026-12-20 11:43）</figcaption>
+  </figure>
+
+  <h2>11. 遇到的问题总结</h2>
+  <p>把整个过程里卡过的地方汇总一下：</p>
+  <table>
+    <tr><th>环节</th><th>问题</th><th>原因 / 处理</th></tr>
+    <tr><td>建模（前期 4 件套）</td><td>草图欠定义、切除方向 / 草图平面选错、圆周阵列没选阵列中心、装配干涉</td>
+        <td>加同心 / 重合 / 水平竖直约束，核对草图平面与切除方向，重选阵列中心，改配合并反转方向（详见附录）</td></tr>
+    <tr><td>3D 打印</td><td>尺寸收缩，零件装不进去</td>
+        <td>改版重打；屏幕支架改为底座 + 背板两件式（见第 7 章 7.3 / 7.5）</td></tr>
+    <tr><td>烧录</td><td>串口报 <code>partition 0 invalid magic number 0xccce</code> / <code>Failed to verify partition table</code></td>
+        <td>分区表 / 固件层面的问题，由负责烧录的同学处理</td></tr>
+    <tr><td>逻辑调试</td><td>在位吸附条件与预期代码相反</td>
+        <td>修改判断条件（或继电器触发电平）后重新调试通过</td></tr>
+    <tr><td>组装</td><td>对工件不熟悉；接线过多过乱</td>
+        <td>借助 AI 说明装配顺序；按功能给线分组、编号</td></tr>
+    <tr><td>电路</td><td><b>电路短接</b></td>
+        <td>接线后出现过电路短接；教训：上电前先断电查线、测通断，线头做好绝缘</td></tr>
+    <tr><td>工具</td><td><b>热熔枪使用不当</b></td>
+        <td>使用热熔枪时操作不当；教训：用前先看清说明，注意枪头温度与放置位置</td></tr>
+    <tr><td>测量</td><td><b>尺寸测量</b>有误差</td>
+        <td>关键尺寸要实测、复测，按实测值建模 / 调整</td></tr>
+  </table>
+
+  <div class="note">
+    <b>几条教训：</b>
+    ① 动手前先分工，把线分类编号；
+    ② 上电前先断电查线（短接排查）；
+    ③ 工具（热熔枪等）先看清用法再上手；
+    ④ 关键尺寸实测后再打印 / 装配；
+    ⑤ 草图完全定义、配合检查干涉。
+  </div>
+
   <h2>附录：前期方案——4 件套 SolidWorks 建模记录</h2>
   <p>
     在最终简化为在位演示台之前，用 SolidWorks 做过一版完整的 4 寸晶圆真空吸附装置
@@ -336,7 +373,7 @@ E (35) boot: load partition table error!</code></pre>
   </p>
   <figure>
     <img src="images/wafer-chuck-sw.png" alt="晶圆真空吸附装置 SolidWorks 装配体">
-    <figcaption>图 15 前期建模：底座腔体 + 吸附面板 + 气管接头 + 晶圆（打印版）装配体</figcaption>
+    <figcaption>图 16 前期建模：底座腔体 + 吸附面板 + 气管接头 + 晶圆（打印版）装配体</figcaption>
   </figure>
   <table>
     <tr><th>零件</th><th>外形尺寸</th><th>关键特征</th></tr>
