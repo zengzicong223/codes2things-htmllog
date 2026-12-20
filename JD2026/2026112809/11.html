@@ -159,10 +159,34 @@ void loop() {
   <h2>7. 测试记录</h2>
   <table>
     <tr><th>测试项</th><th>操作</th><th>预期</th><th>结果</th></tr>
-    <tr><td>在位吸附</td><td>放浅色薄片到吸盘上</td><td>传感器检测 → 继电器闭合 → 泵抽气 → 吸住薄片</td><td>待测</td></tr>
-    <tr><td>拿走释放</td><td>拿走薄片</td><td>传感器检测不在位 → 继电器断开 → 释放</td><td>待测</td></tr>
+    <tr>
+      <td>在位检测与联动</td>
+      <td>放 / 取浅色薄片</td>
+      <td>在位 → 串口打印 <code>[SENSOR] wafer present</code>、<code>[PUMP] ON</code>；
+          离位 → <code>[SENSOR] no wafer</code>、<code>[PUMP] OFF: normal release</code></td>
+      <td><b>通过</b>（2026-12-20 08:45 串口日志）</td>
+    </tr>
+    <tr><td>在位吸附</td><td>放浅色薄片到吸盘上</td><td>泵抽气 → 吸住薄片</td><td>待测</td></tr>
+    <tr><td>拿走释放</td><td>拿走薄片</td><td>继电器断开 → 释放</td><td>待测</td></tr>
     <tr><td>气路密封</td><td>开机抽气，检查各接口</td><td>接口无漏气</td><td>待测</td></tr>
   </table>
+
+  <p>传感器调试成功的串口日志：</p>
+  <figure>
+    <img src="images/sensor-debug.jpg" alt="传感器调试串口日志">
+    <figcaption>图 3 传感器调试串口日志（2026-12-20 08:45）：wafer present → PUMP ON；no wafer → PUMP OFF: normal release</figcaption>
+  </figure>
+  <pre><code>08:45:17.183 -&gt; sensorRaw=0, sensorStable=0, pumpOn=0, emergencyStop=0, uptime_ms=40022
+08:45:23.492 -&gt; [SENSOR] wafer present
+08:45:23.492 -&gt; [PUMP] ON
+08:45:23.875 -&gt; sensorRaw=1, sensorStable=1, pumpOn=1, emergencyStop=0, uptime_ms=45027
+08:45:24.901 -&gt; [SENSOR] no wafer
+08:45:25.165 -&gt; [PUMP] OFF: normal release
+08:45:28.908 -&gt; sensorRaw=0, sensorStable=0, pumpOn=0, emergencyStop=0, uptime_ms=50027
+08:45:28.995 -&gt; [SENSOR] wafer present
+08:45:28.995 -&gt; [PUMP] ON
+08:45:29.658 -&gt; [SENSOR] no wafer
+08:45:29.879 -&gt; [PUMP] OFF: normal release</code></pre>
 
   <h2>8. 现场组装与联调（2026-12-19，全天按此方案实施）</h2>
   <p>
@@ -172,7 +196,7 @@ void loop() {
   <h3>8.1 烧录时遇到的问题（负责烧录的同学遇到）</h3>
   <figure>
     <img src="images/flash-error.jpg" alt="烧录报错串口日志">
-    <figcaption>图 3 烧录时串口不停循环输出：partition 0 invalid magic number 0xccce / Failed to verify partition table</figcaption>
+    <figcaption>图 4 烧录时串口不停循环输出：partition 0 invalid magic number 0xccce / Failed to verify partition table</figcaption>
   </figure>
 <pre><code>ESP-ROM:esp32c3-... Build:Feb 7 2021
 rst:0x3 (RTC_SW_SYS_RST),boot:0xe (SPI_FAST_FLASH_BOOT)
@@ -188,11 +212,11 @@ E (35) boot: load partition table error!</code></pre>
 
   <figure>
     <img src="images/flash-debug-hello.jpg" alt="最小测试程序串口输出">
-    <figcaption>图 4 用最小测试程序验证：只有 ROM 启动日志，没有 "HELLO ESP32C3" / "loop" 输出</figcaption>
+    <figcaption>图 5 用最小测试程序验证：只有 ROM 启动日志，没有 "HELLO ESP32C3" / "loop" 输出</figcaption>
   </figure>
   <figure>
     <img src="images/flash-debug-sketch.jpg" alt="项目主程序串口输出">
-    <figcaption>图 5 换成期末项目主程序（setup 里打印 Wafer vacuum chuck ready.）后，串口同样只有 ROM 日志</figcaption>
+    <figcaption>图 6 换成期末项目主程序（setup 里打印 Wafer vacuum chuck ready.）后，串口同样只有 ROM 日志</figcaption>
   </figure>
   <div class="note">
     <b>进展（2026-12-19 19:45）：</b>问题还没有解决，仍在排查中。
@@ -217,15 +241,15 @@ E (35) boot: load partition table error!</code></pre>
   <h3>8.3 现场照片</h3>
   <figure>
     <img src="images/assembly-field.jpg" alt="组装现场">
-    <figcaption>图 6 组装现场：面包板、ESP32-C3、继电器模块、万用表与打印件</figcaption>
+    <figcaption>图 7 组装现场：面包板、ESP32-C3、继电器模块、万用表与打印件</figcaption>
   </figure>
   <figure>
     <img src="images/assembly-switch.jpg" alt="微动开关接线">
-    <figcaption>图 7 微动开关与端子线（橙色件是 3D 打印的壳体）</figcaption>
+    <figcaption>图 8 微动开关与端子线（橙色件是 3D 打印的壳体）</figcaption>
   </figure>
   <figure>
     <img src="images/assembly-part.jpg" alt="气动部件装配">
-    <figcaption>图 8 气动 / 真空部件的装配：手持元件与金属接头</figcaption>
+    <figcaption>图 9 气动 / 真空部件的装配：手持元件与金属接头</figcaption>
   </figure>
 
   <h3>8.4 这一天的体会</h3>
@@ -246,7 +270,7 @@ E (35) boot: load partition table error!</code></pre>
   </p>
   <figure>
     <img src="images/wafer-chuck-sw.png" alt="晶圆真空吸附装置 SolidWorks 装配体">
-    <figcaption>图 9 前期建模：底座腔体 + 吸附面板 + 气管接头 + 晶圆（打印版）装配体</figcaption>
+    <figcaption>图 10 前期建模：底座腔体 + 吸附面板 + 气管接头 + 晶圆（打印版）装配体</figcaption>
   </figure>
   <table>
     <tr><th>零件</th><th>外形尺寸</th><th>关键特征</th></tr>
